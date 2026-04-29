@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Register Complaint - Smart Hostel</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 20px;
+  }
+  .title {
+    position: absolute;
+    top: 30px;
+    color: white;
+    font-size: 1.6rem;
+    font-weight: 700;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  .form-box {
+    background: white;
+    padding: 40px;
+    width: 440px;
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    animation: fadeIn 0.7s ease;
+  }
+  h2 { text-align: center; color: #333; margin-bottom: 24px; font-size: 1.4rem; }
+  label { font-weight: 600; display: block; margin-top: 14px; color: #444; font-size: 0.9rem; }
+  input, select, textarea {
+    width: 100%; padding: 12px 14px; margin-top: 6px;
+    border-radius: 8px; border: 1.5px solid #ddd; outline: none;
+    font-size: 0.95rem; font-family: inherit; transition: 0.3s;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102,126,234,0.15);
+  }
+  textarea { resize: none; height: 90px; }
+  button {
+    width: 100%; padding: 13px; margin-top: 22px;
+    border: none; border-radius: 8px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white; font-size: 1rem; font-weight: 600;
+    cursor: pointer; transition: 0.3s; font-family: inherit;
+  }
+  button:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 8px 20px rgba(102,126,234,0.4); }
+  button:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+  .msg {
+    margin-top: 14px; padding: 10px 14px; border-radius: 8px;
+    font-size: 0.9rem; text-align: center; display: none;
+  }
+  .msg.error { background: #fff0f0; color: #c53030; border: 1px solid #feb2b2; display: block; }
+  .back { text-align: center; margin-top: 16px; font-size: 0.88rem; }
+  .back a { color: #667eea; text-decoration: none; font-weight: 600; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Modal Styles */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+    animation: fadeInOverlay 0.3s ease forwards;
+  }
+  .modal-content {
+    background: white;
+    padding: 30px;
+    border-radius: 16px;
+    width: 320px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+  }
+  .modal-icon {
+    font-size: 3rem;
+    margin-bottom: 10px;
+    color: #28a745;
+  }
+  .modal-title {
+    font-size: 1.2rem;
+    color: #333;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .modal-btn {
+    margin-top: 20px;
+    background: #28a745;
+  }
+  .modal-btn:hover { background: #218838; }
+
+  @keyframes fadeInOverlay {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.8); }
+    to { opacity: 1; transform: scale(1); }
+  }
+</style>
+</head>
+<body>
+<div class="title">🏠 Smart Hostel Complaint System</div>
+<div class="form-box">
+  <h2>📝 Register Complaint</h2>
+  <form id="complaintForm">
+    <label>Your Name</label>
+    <input type="text" id="name" placeholder="Your full name" readonly>
+    <label>Room Number</label>
+    <input type="text" id="room" placeholder="Your room number" readonly>
+    <label>Complaint Type</label>
+    <select id="complaintType" required>
+      <option value="">-- Select Type --</option>
+      <option>Electricity</option>
+      <option>Water</option>
+      <option>WiFi</option>
+      <option>Cleaning</option>
+      <option>Mess</option>
+      <option>Security</option>
+      <option>Other</option>
+    </select>
+    <label>Description</label>
+    <textarea id="description" placeholder="Describe your problem in detail..."></textarea>
+    <button type="submit" id="submitBtn">Submit Complaint</button>
+  </form>
+  <div class="msg" id="msg"></div>
+  <div class="back"><a href="dashboard.html">← Back to Dashboard</a></div>
+</div>
+
+<!-- Success Modal -->
+<div class="modal-overlay" id="successModal">
+  <div class="modal-content">
+    <div class="modal-icon">✅</div>
+    <div class="modal-title">Complaint submitted successfully</div>
+    <button class="modal-btn" id="modalDoneBtn">Done</button>
+  </div>
+</div>
+
+<script>
+  const API = 'http://localhost:5000';
+  const student = JSON.parse(sessionStorage.getItem('student'));
+  if (!student) { window.location.href = 'login.html'; }
+  else {
+    document.getElementById('name').value = student.name;
+    document.getElementById('room').value = student.room || '';
+  }
+
+  const modalOverlay = document.getElementById('successModal');
+  const modalDoneBtn = document.getElementById('modalDoneBtn');
+
+  // When 'Done' is clicked, redirect to dashboard
+  modalDoneBtn.addEventListener('click', () => {
+    window.location.href = 'dashboard.html';
+  });
+
+  document.getElementById('complaintForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('submitBtn');
+    const msg = document.getElementById('msg');
+    
+    // Reset and hide error message
+    msg.className = 'msg';
+    msg.style.display = 'none';
+
+    btn.disabled = true;
+    btn.textContent = 'Submitting...';
+
+    const payload = {
+      studentId: student.studentId,
+      name: document.getElementById('name').value,
+      room: document.getElementById('room').value,
+      complaintType: document.getElementById('complaintType').value,
+      description: document.getElementById('description').value
+    };
+
+    if (!payload.complaintType) {
+      msg.textContent = '❌ Please select a complaint type.';
+      msg.className = 'msg error';
+      msg.style.display = 'block';
+      btn.disabled = false;
+      btn.textContent = 'Submit Complaint';
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API}/api/complaints`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      
+      if (data.success) {
+        // Show success modal instead of inline message
+        modalOverlay.style.display = 'flex';
+        
+        // Optionally reset form
+        document.getElementById('complaintType').value = '';
+        document.getElementById('description').value = '';
+        btn.textContent = 'Submit Complaint';
+        btn.disabled = false;
+      } else {
+        msg.textContent = '❌ ' + data.message;
+        msg.className = 'msg error';
+        msg.style.display = 'block';
+        btn.disabled = false;
+        btn.textContent = 'Submit Complaint';
+      }
+    } catch (err) {
+      msg.textContent = '❌ Cannot connect to server. Make sure backend is running.';
+      msg.className = 'msg error';
+      msg.style.display = 'block';
+      btn.disabled = false;
+      btn.textContent = 'Submit Complaint';
+    }
+  });
+</script>
+</body>
+</html>

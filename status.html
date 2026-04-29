@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Complaint Status - Smart Hostel</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', Arial, sans-serif;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #74ebd5 0%, #ACB6E5 100%);
+    padding: 40px 20px;
+  }
+  .header {
+    text-align: center;
+    margin-bottom: 28px;
+    color: #333;
+  }
+  .header h1 { font-size: 1.8rem; color: #2d3748; }
+  .header p { color: #666; margin-top: 6px; }
+  .container {
+    max-width: 780px;
+    margin: 0 auto;
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+    overflow: hidden;
+    animation: fadeIn 0.7s ease;
+  }
+  .container-header {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    padding: 20px 28px;
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .container-header h2 { font-size: 1.2rem; }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    background: #f7fafc; padding: 14px 18px;
+    text-align: left; font-size: 0.82rem;
+    text-transform: uppercase; letter-spacing: 0.5px;
+    color: #718096; border-bottom: 2px solid #e2e8f0;
+  }
+  td { padding: 14px 18px; border-bottom: 1px solid #f0f4f8; font-size: 0.93rem; color: #2d3748; }
+  tr:hover td { background: #fafbff; }
+  .badge {
+    padding: 5px 12px; border-radius: 20px;
+    font-size: 0.78rem; font-weight: 600; display: inline-block;
+  }
+  .badge-pending { background: #fff3cd; color: #856404; }
+  .badge-progress { background: #cce5ff; color: #004085; }
+  .badge-resolved { background: #d4edda; color: #155724; }
+  .empty {
+    text-align: center; padding: 50px; color: #aaa; font-size: 1rem;
+  }
+  .loading { text-align: center; padding: 40px; color: #888; }
+  .back-btn {
+    display: inline-block; margin: 24px 0 0 28px;
+    color: #667eea; text-decoration: none; font-weight: 600; font-size: 0.9rem;
+  }
+  .back-btn:hover { text-decoration: underline; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>📋 My Complaint Status</h1>
+  <p>Track all your submitted complaints</p>
+</div>
+<div class="container">
+  <div class="container-header">
+    <h2>Complaints for <span id="studentNameHeader">—</span></h2>
+    <span id="countBadge" style="background:rgba(255,255,255,0.25);padding:4px 12px;border-radius:20px;font-size:0.85rem;">Loading...</span>
+  </div>
+  <div id="tableWrapper">
+    <div class="loading">⏳ Loading your complaints...</div>
+  </div>
+  <a href="dashboard.html" class="back-btn">← Back to Dashboard</a><br><br>
+</div>
+
+<script>
+  const API = 'http://localhost:5000';
+  const student = JSON.parse(sessionStorage.getItem('student'));
+  if (!student) { window.location.href = 'login.html'; }
+  else {
+    document.getElementById('studentNameHeader').textContent = student.name;
+    loadComplaints();
+  }
+
+  async function loadComplaints() {
+    try {
+      const res = await fetch(`${API}/api/complaints/my/${student.studentId}`);
+      const data = await res.json();
+      const wrapper = document.getElementById('tableWrapper');
+      document.getElementById('countBadge').textContent = `${data.complaints.length} complaint(s)`;
+      if (!data.complaints.length) {
+        wrapper.innerHTML = '<div class="empty">✅ No complaints submitted yet.</div>';
+        return;
+      }
+      let rows = data.complaints.map((c, i) => {
+        const badgeClass = c.status === 'Pending' ? 'badge-pending' : c.status === 'In Progress' ? 'badge-progress' : 'badge-resolved';
+        return `<tr>
+          <td>${i + 1}</td>
+          <td>${c.complaintType}</td>
+          <td>${c.description || '—'}</td>
+          <td><span class="badge ${badgeClass}">${c.status}</span></td>
+          <td>${c.response || '—'}</td>
+          <td>${new Date(c.createdAt).toLocaleDateString()}</td>
+        </tr>`;
+      }).join('');
+      wrapper.innerHTML = `<table>
+        <tr>
+          <th>#</th><th>Type</th><th>Description</th><th>Status</th><th>Response</th><th>Date</th>
+        </tr>${rows}
+      </table>`;
+    } catch (err) {
+      document.getElementById('tableWrapper').innerHTML = '<div class="empty">❌ Could not load complaints. Make sure backend is running.</div>';
+    }
+  }
+</script>
+</body>
+</html>

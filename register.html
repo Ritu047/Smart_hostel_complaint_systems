@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Registration - Smart Hostel</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 30px 20px;
+  }
+  .title {
+    position: fixed;
+    top: 30px;
+    color: white;
+    font-size: 1.6rem;
+    font-weight: 700;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    width: 100%;
+    text-align: center;
+  }
+  .register-box {
+    background: white;
+    padding: 44px 40px;
+    width: 420px;
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    animation: fadeIn 0.7s ease;
+    margin-top: 20px;
+  }
+  .icon { text-align: center; font-size: 2.8rem; margin-bottom: 10px; }
+  h2 { text-align: center; color: #333; margin-bottom: 24px; font-size: 1.5rem; }
+  label { display: block; margin-top: 16px; font-weight: 600; color: #444; font-size: 0.88rem; text-transform: uppercase; letter-spacing: 0.4px; }
+  input {
+    width: 100%; padding: 12px 14px; margin-top: 6px;
+    border-radius: 8px; border: 1.5px solid #e2e8f0; outline: none;
+    font-size: 0.95rem; font-family: inherit; transition: 0.3s; background: #f8fafc;
+  }
+  input:focus { border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.15); background: white; }
+  .optional { color: #a0aec0; font-weight: 400; font-size: 0.78rem; margin-left: 4px; }
+  button {
+    margin-top: 26px; width: 100%; padding: 14px;
+    border: none; border-radius: 8px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white; font-size: 1rem; font-weight: 600;
+    cursor: pointer; transition: 0.3s; font-family: inherit;
+  }
+  button:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 8px 20px rgba(102,126,234,0.4); }
+  button:disabled { opacity: 0.6; cursor: not-allowed; transform: none; box-shadow: none; }
+  .msg {
+    margin-top: 16px; padding: 12px 16px; border-radius: 8px;
+    font-size: 0.88rem; text-align: center; display: none; line-height: 1.5;
+  }
+  .msg.error   { background: #fff0f0; color: #c53030; border: 1px solid #fed7d7; display: block; }
+  .msg.success { background: #f0fff4; color: #276749; border: 1px solid #9ae6b4; display: block; }
+  .links { text-align: center; margin-top: 20px; font-size: 0.88rem; color: #718096; }
+  .links a { color: #667eea; text-decoration: none; font-weight: 600; }
+  .links a:hover { text-decoration: underline; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+<div class="title">🏠 Smart Hostel Complaint System</div>
+<div class="register-box">
+  <div class="icon">✍️</div>
+  <h2>Student Registration</h2>
+  <form id="registerForm">
+    <label>Full Name</label>
+    <input type="text" id="name" placeholder="Enter your full name" required autocomplete="name">
+
+    <label>Email Address</label>
+    <input type="email" id="email" placeholder="Enter your email address" required autocomplete="email">
+
+    <label>Password</label>
+    <input type="password" id="password" placeholder="Choose a strong password" required autocomplete="new-password">
+
+    <label>Room Number <span class="optional">(optional)</span></label>
+    <input type="text" id="room" placeholder="e.g. A-308">
+
+    <button type="submit" id="regBtn">Create Account</button>
+  </form>
+  <div class="msg" id="msg"></div>
+  <div class="links">
+    Already have an account? <a href="login.html">Login here</a><br><br>
+    <a href="index.html">← Back to Home</a>
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:5000';
+
+document.getElementById('registerForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name     = document.getElementById('name').value.trim();
+  const email    = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  const room     = document.getElementById('room').value.trim();
+  const btn = document.getElementById('regBtn');
+  const msg = document.getElementById('msg');
+
+  msg.className = 'msg';
+
+  // Client-side validation
+  if (password.length < 4) {
+    msg.textContent = '❌ Password must be at least 4 characters.';
+    msg.className = 'msg error';
+    return;
+  }
+
+  btn.disabled    = true;
+  btn.textContent = 'Creating account...';
+
+  try {
+    const res  = await fetch(`${API}/api/auth/student/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, password, room })
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      // Save user to session so they can go directly to dashboard
+      if (data.user) {
+        sessionStorage.setItem('student', JSON.stringify(data.user));
+      }
+      msg.textContent = '✅ ' + data.message + ' Redirecting to login...';
+      msg.className   = 'msg success';
+      // Redirect to login after 1.5s
+      setTimeout(() => window.location.href = 'login.html', 1500);
+    } else {
+      msg.textContent = '❌ ' + data.message;
+      msg.className   = 'msg error';
+      btn.disabled    = false;
+      btn.textContent = 'Create Account';
+    }
+  } catch (err) {
+    msg.textContent = '❌ Cannot connect to server. Make sure the backend is running on port 5000.';
+    msg.className   = 'msg error';
+    btn.disabled    = false;
+    btn.textContent = 'Create Account';
+  }
+});
+</script>
+</body>
+</html>

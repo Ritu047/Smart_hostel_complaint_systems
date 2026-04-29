@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Dashboard - Smart Hostel</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', Arial, sans-serif;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #74ebd5 0%, #ACB6E5 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+  }
+  .container {
+    background: white;
+    padding: 40px;
+    border-radius: 18px;
+    width: 360px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    animation: fadeIn 0.7s ease;
+  }
+  .avatar {
+    width: 72px; height: 72px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    border-radius: 50%;
+    margin: 0 auto 16px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2rem; color: white;
+  }
+  h1 { color: #333; font-size: 1.4rem; margin-bottom: 6px; }
+  .subtitle { color: #888; font-size: 0.88rem; margin-bottom: 28px; }
+  .menu { display: flex; flex-direction: column; gap: 14px; }
+  .btn {
+    display: block;
+    text-decoration: none;
+    padding: 14px;
+    border-radius: 10px;
+    font-size: 0.98rem;
+    font-weight: 600;
+    transition: 0.3s;
+    color: white;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(0,0,0,0.15); }
+  .btn-complaint { background: linear-gradient(135deg, #28a745, #20c997); }
+  .btn-status { background: linear-gradient(135deg, #667eea, #764ba2); }
+  .btn-logout { background: linear-gradient(135deg, #dc3545, #ff7675); }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="avatar">🎓</div>
+  <h1>Welcome, <span id="studentName">Student</span>!</h1>
+  <p class="subtitle">Room: <span id="studentRoom">—</span> &nbsp;|&nbsp; ID: <span id="studentId">—</span></p>
+  <div class="menu">
+    <a href="complaint.html" class="btn btn-complaint">📝 Register Complaint</a>
+    <a href="status.html" class="btn btn-status">📋 My Complaint Status</a>
+    <a href="#" class="btn btn-logout" id="logoutBtn">🚪 Logout</a>
+  </div>
+</div>
+<script>
+  const student = JSON.parse(sessionStorage.getItem('student'));
+  if (!student) { window.location.href = 'login.html'; }
+  else {
+    document.getElementById('studentName').textContent = student.name;
+    document.getElementById('studentRoom').textContent = student.room || 'N/A';
+    document.getElementById('studentId').textContent = student.studentId;
+  }
+  document.getElementById('logoutBtn').addEventListener('click', (e) => {
+    e.preventDefault();
+    sessionStorage.removeItem('student');
+    window.location.href = 'index.html';
+  });
+</script>
+</body>
+</html>
